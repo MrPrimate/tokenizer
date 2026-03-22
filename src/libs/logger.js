@@ -1,3 +1,6 @@
+const LOG_PREFIX = "Tokenizer";
+const logLevels = ["DEBUG", "INFO", "WARN", "ERR", "OFF"];
+
 const logger = {
   _showMessage: (logLevel, data) => {
     if (!logLevel || !data || typeof logLevel !== "string") {
@@ -5,7 +8,6 @@ const logger = {
     }
 
     const setting = game.settings.get("vtta-tokenizer", "log-level");
-    const logLevels = ["DEBUG", "INFO", "WARN", "ERR", "OFF"];
     const logLevelIndex = logLevels.indexOf(logLevel.toUpperCase());
     if (
       setting == "OFF"
@@ -23,7 +25,6 @@ const logger = {
 
     logLevel = logLevel.toUpperCase();
 
-    const LOG_PREFIX = "Tokenizer";
     let msg
       = "No logging message provided.  Please see the payload for more information.";
     let payload = data.slice();
