@@ -823,17 +823,17 @@ div.magic-lasso-wrapper {
   overflow-y: auto;
 }
 
-#tokenizer.tokenizer-layout-tabbed .view-layer-control .popup.show {
-  left: var(--layer-popup-left, 0px);
-  top: var(--layer-popup-top, 0px);
+#tokenizer.tokenizer-layout-tabbed .popup.show {
+  left: var(--tokenizer-popup-left, 0px);
+  top: var(--tokenizer-popup-top, 0px);
   width: max-content;
-  max-width: var(--layer-popup-max-width, none);
-  max-height: var(--layer-popup-max-height, none);
+  max-width: var(--tokenizer-popup-max-width, none);
+  max-height: var(--tokenizer-popup-max-height, none);
   overflow: auto;
 }
 
-#tokenizer.tokenizer-layout-tabbed .view-layer-control .popup:not(.show),
-#tokenizer.tokenizer-layout-tabbed .view-layer-control .popup::after {
+#tokenizer.tokenizer-layout-tabbed .popup:not(.show),
+#tokenizer.tokenizer-layout-tabbed .popup::after {
   display: none;
 }
 

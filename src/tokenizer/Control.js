@@ -2,44 +2,6 @@ import CONSTANTS from "../constants.js";
 
 export default class Control {
 
-  toggleVisibleDiv(button, popup) {
-    if (this.tokenizer.toggleLayerSelector(button, popup) && this.tokenizer.isTabbed) {
-      this.#positionPopup(button, popup);
-    }
-  }
-
-  #positionPopup(button, popup) {
-    const root = button.closest("#tokenizer");
-    const frame = popup.offsetParent;
-    const scale = this.tokenizer.position.scale ?? 1;
-    const { clientWidth, clientHeight } = button.ownerDocument.documentElement;
-    const rootBounds = root.getBoundingClientRect();
-    const frameBounds = frame.getBoundingClientRect();
-    const anchor = button.getBoundingClientRect();
-    const left = Math.max(0, rootBounds.left);
-    const top = Math.max(0, rootBounds.top);
-    const right = Math.min(clientWidth, rootBounds.left + (root.clientWidth * scale));
-    const bottom = Math.min(clientHeight, rootBounds.top + (root.clientHeight * scale));
-
-    popup.style.setProperty("--layer-popup-max-width", `${(right - left) / scale}px`);
-    popup.style.removeProperty("--layer-popup-max-height");
-    const { width, height } = popup.getBoundingClientRect();
-    const gap = 4 * scale;
-    const above = Math.max(0, anchor.top - gap - top);
-    const below = Math.max(0, bottom - anchor.bottom - gap);
-    const openAbove = height > below && above > below;
-    const availableHeight = openAbove ? above : below;
-    const popupLeft = Math.max(left, Math.min(anchor.left, right - width));
-    const popupTop = openAbove ? anchor.top - gap - Math.min(height, availableHeight) : anchor.bottom + gap;
-
-    // The popup's containing block is outside the scrolling layer list.
-    const relativeLeft = ((popupLeft - frameBounds.left) / scale) - frame.clientLeft;
-    const relativeTop = ((popupTop - frameBounds.top) / scale) - frame.clientTop;
-    popup.style.setProperty("--layer-popup-left", `${relativeLeft}px`);
-    popup.style.setProperty("--layer-popup-top", `${relativeTop}px`);
-    popup.style.setProperty("--layer-popup-max-height", `${availableHeight / scale}px`);
-  }
-
   view = document.createElement('div');
 
   idNumber = document.createElement("div");
@@ -290,7 +252,7 @@ export default class Control {
     // send an activate event when clicked
     masksControl.addEventListener("click", (event) => {
       event.preventDefault();
-      this.toggleVisibleDiv(masksControl, maskSelectorSpan);
+      this.tokenizer.toggleLayerSelector(masksControl, maskSelectorSpan);
     }, true);
 
     // blend mode controls
@@ -395,7 +357,7 @@ export default class Control {
 
     layerMovementControl.addEventListener("click", (event) => {
       event.preventDefault();
-      this.toggleVisibleDiv(layerMovementControl, layerMovementSelectorDiv);
+      this.tokenizer.toggleLayerSelector(layerMovementControl, layerMovementSelectorDiv);
     }, true);
 
     let buttonDiv = document.createElement("div");
@@ -618,7 +580,7 @@ export default class Control {
     // send an activate event when clicked
     adjustmentSelectionControl.addEventListener("click", (event) => {
       event.preventDefault();
-      this.toggleVisibleDiv(adjustmentSelectionControl, adjustmentControlsSpan);
+      this.tokenizer.toggleLayerSelector(adjustmentSelectionControl, adjustmentControlsSpan);
     }, true);
 
     // opacity controls
@@ -790,7 +752,7 @@ export default class Control {
     // send an activate event when clicked
     colorSelectionControl.addEventListener("click", (event) => {
       event.preventDefault();
-      this.toggleVisibleDiv(colorSelectionControl, this.colorBoxSpan);
+      this.tokenizer.toggleLayerSelector(colorSelectionControl, this.colorBoxSpan);
     }, true);
 
     let colorThresholdSliderControl = document.createElement('input');
