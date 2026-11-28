@@ -728,3 +728,117 @@ div.magic-lasso-wrapper {
   user-select: none;
   height: 2px;
 }
+
+/* Layout modes: side by side (default) and tabbed */
+#tokenizer.tokenizer-layout-side-by-side {
+  overflow-y: scroll;
+}
+
+#tokenizer.tokenizer-layout-tabbed {
+  overflow-y: auto;
+}
+
+#tokenizer nav.tokenizer-tabs {
+  display: none;
+}
+
+#tokenizer.tokenizer-layout-tabbed nav.tokenizer-tabs {
+  display: flex;
+  flex-direction: row;
+  gap: 2px;
+  padding: 5px 5px 0 5px;
+  border-bottom: thin solid rgb(149, 159, 168);
+}
+
+#tokenizer nav.tokenizer-tabs button.tokenizer-tab {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 120px;
+  margin: 0 0 -1px 0;
+  padding: 0 1em;
+  border: thin solid rgb(149, 159, 168);
+  border-radius: 4px 4px 0 0;
+  background-color: rgb(194, 194, 194);
+  box-shadow: none;
+  font-family: "Roboto Condensed", Helvetica, sans-serif;
+  font-weight: 700;
+}
+
+#tokenizer nav.tokenizer-tabs button.tokenizer-tab[aria-selected="true"] {
+  background-color: transparent;
+  border-bottom-color: transparent;
+}
+
+/* only the active tab's pane is shown, the other keeps its canvas and layers */
+#tokenizer.tokenizer-layout-tabbed .tokenizer-panes > [data-pane] {
+  display: none;
+}
+
+#tokenizer.tokenizer-layout-tabbed[data-active-tab="avatar"] .tokenizer-panes > [data-pane="avatar"],
+#tokenizer.tokenizer-layout-tabbed[data-active-tab="token"] .tokenizer-panes > [data-pane="token"] {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto auto 1fr;
+  grid-template-areas:
+    "title layers"
+    "stage layers"
+    "viewmenu layers"
+    "menu layers";
+  column-gap: 10px;
+  align-items: start;
+}
+
+/* let the view's stage, layer controls and menu take part in the pane grid */
+#tokenizer.tokenizer-layout-tabbed [data-pane] > .view {
+  display: contents;
+}
+
+#tokenizer.tokenizer-layout-tabbed [data-pane] > .title {
+  grid-area: title;
+}
+
+/* the tab already names the pane, so drop the Avatar/Token heading */
+#tokenizer.tokenizer-layout-tabbed [data-pane] > .title > .title-element:first-child {
+  display: none;
+}
+
+#tokenizer.tokenizer-layout-tabbed [data-pane] .view-stage {
+  grid-area: stage;
+}
+
+#tokenizer.tokenizer-layout-tabbed [data-pane] .view-menu {
+  grid-area: viewmenu;
+}
+
+#tokenizer.tokenizer-layout-tabbed [data-pane] > .menu {
+  grid-area: menu;
+}
+
+/* layers sit on the right, as tall as the left column, and scroll on their own */
+#tokenizer.tokenizer-layout-tabbed [data-pane] .view-controls {
+  grid-area: layers;
+  /* zero height keeps the layer list out of row sizing, min-height then fills the rows */
+  height: 0;
+  min-height: 100%;
+  overflow-y: auto;
+}
+
+#tokenizer.tokenizer-layout-tabbed .view-layer-control .popup.show {
+  left: var(--layer-popup-left, 0px);
+  top: var(--layer-popup-top, 0px);
+  width: max-content;
+  max-width: var(--layer-popup-max-width, none);
+  max-height: var(--layer-popup-max-height, none);
+  overflow: auto;
+}
+
+#tokenizer.tokenizer-layout-tabbed .view-layer-control .popup:not(.show),
+#tokenizer.tokenizer-layout-tabbed .view-layer-control .popup::after {
+  display: none;
+}
+
+/* in tabbed mode paste and drop go to the visible tab */
+#tokenizer.tokenizer-layout-tabbed #paste-avatar,
+#tokenizer.tokenizer-layout-tabbed #paste-token {
+  display: none;
+}

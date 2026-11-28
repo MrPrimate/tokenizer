@@ -2,26 +2,43 @@ import CONSTANTS from "../constants.js";
 
 export default class Control {
 
-  toggleVisibleDiv(button, element) {
-    // this.tokenizer.activeLayerSelectorElement currently selected selector
-    // this.tokenizer.lastControlButtonClicked the last clicked selector button
-
-    // cases
-    // selector button clicked, show selector
-    // selector button clicked, dismiss selector
-    // - clicked back on button after selector dismissed by button click
-    // clicked inside selector, nothing
-    // clicked outside selector, dismiss selector
-    // - clicked back on button after selector dismissed by outside click
-    // click on another button, dismiss selector, show new selector
-
-    element.classList.toggle("show");
-    this.tokenizer.lastControlButtonClicked = button;
-    this.tokenizer.activeLayerSelectorElement = element.classList.contains("show")
-      ? element
-      : null;
+  toggleVisibleDiv(button, popup) {
+    if (this.tokenizer.toggleLayerSelector(button, popup) && this.tokenizer.isTabbed) {
+      this.#positionPopup(button, popup);
+    }
   }
 
+  #positionPopup(button, popup) {
+    const root = button.closest("#tokenizer");
+    const frame = popup.offsetParent;
+    const scale = this.tokenizer.position.scale ?? 1;
+    const { clientWidth, clientHeight } = button.ownerDocument.documentElement;
+    const rootBounds = root.getBoundingClientRect();
+    const frameBounds = frame.getBoundingClientRect();
+    const anchor = button.getBoundingClientRect();
+    const left = Math.max(0, rootBounds.left);
+    const top = Math.max(0, rootBounds.top);
+    const right = Math.min(clientWidth, rootBounds.left + (root.clientWidth * scale));
+    const bottom = Math.min(clientHeight, rootBounds.top + (root.clientHeight * scale));
+
+    popup.style.setProperty("--layer-popup-max-width", `${(right - left) / scale}px`);
+    popup.style.removeProperty("--layer-popup-max-height");
+    const { width, height } = popup.getBoundingClientRect();
+    const gap = 4 * scale;
+    const above = Math.max(0, anchor.top - gap - top);
+    const below = Math.max(0, bottom - anchor.bottom - gap);
+    const openAbove = height > below && above > below;
+    const availableHeight = openAbove ? above : below;
+    const popupLeft = Math.max(left, Math.min(anchor.left, right - width));
+    const popupTop = openAbove ? anchor.top - gap - Math.min(height, availableHeight) : anchor.bottom + gap;
+
+    // The popup's containing block is outside the scrolling layer list.
+    const relativeLeft = ((popupLeft - frameBounds.left) / scale) - frame.clientLeft;
+    const relativeTop = ((popupTop - frameBounds.top) / scale) - frame.clientTop;
+    popup.style.setProperty("--layer-popup-left", `${relativeLeft}px`);
+    popup.style.setProperty("--layer-popup-top", `${relativeTop}px`);
+    popup.style.setProperty("--layer-popup-max-height", `${availableHeight / scale}px`);
+  }
 
   view = document.createElement('div');
 
@@ -378,7 +395,7 @@ export default class Control {
 
     layerMovementControl.addEventListener("click", (event) => {
       event.preventDefault();
-      this.toggleVisibleDiv(this.layerMovementControl, layerMovementSelectorDiv);
+      this.toggleVisibleDiv(layerMovementControl, layerMovementSelectorDiv);
     }, true);
 
     let buttonDiv = document.createElement("div");
@@ -1055,7 +1072,7 @@ export default class Control {
 
   endAlphaPicking() {
     this.getAlpha.classList.remove('active');
-    this.colorBoxSpan.classList.toggle("show");
+    if (this.tokenizer.activeLayerSelectorElement === this.colorBoxSpan) this.tokenizer.closeLayerSelector();
   }
 
   enableMoveUp() {

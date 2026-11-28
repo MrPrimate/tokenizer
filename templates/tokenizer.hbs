@@ -1,10 +1,18 @@
-<div id="tokenizer" style="overflow-y: scroll">
+<div id="tokenizer" class="tokenizer-layout-{{layoutMode}}" data-active-tab="{{activeTab}}">
     <!-- the uploaded file names will be set here -->
     <input type="text" name="options.avatarFilename" style="display: none" data-dtype="String" />
     <input type="text" name="options.tokenFilename" style="display: none" data-dtype="String" />
 
-    <div>
-        <div class="avatar">
+    <nav class="tokenizer-tabs" role="tablist" aria-label="{{localize 'vtta-tokenizer.module-name'}}">
+        <button type="button" id="tokenizer-avatar-tab" class="tokenizer-tab" role="tab" aria-controls="tokenizer-avatar-parent"
+                aria-selected="{{eq activeTab 'avatar'}}" tabindex="{{#if (eq activeTab 'avatar')}}0{{else}}-1{{/if}}"
+                data-action="switchTab" data-tab="avatar">{{localize "vtta-tokenizer.label.avatar"}}</button>
+        <button type="button" id="tokenizer-token-tab" class="tokenizer-tab" role="tab" aria-controls="tokenizer-token-parent"
+                aria-selected="{{eq activeTab 'token'}}" tabindex="{{#if (eq activeTab 'token')}}0{{else}}-1{{/if}}"
+                data-action="switchTab" data-tab="token">{{localize "vtta-tokenizer.label.token"}}</button>
+    </nav>
+    <div class="tokenizer-panes">
+        <div class="avatar" id="tokenizer-avatar-parent" data-pane="avatar" {{#if (eq layoutMode "tabbed")}}role="tabpanel" aria-labelledby="tokenizer-avatar-tab"{{/if}}>
             <div class="title">
                 <div class="title-element"><h1>{{localize "vtta-tokenizer.label.avatar"}}</h1></div>
                 <div class="title-element">
@@ -46,7 +54,7 @@
                 </div>
             </div>
         </div>
-        <div class="token" id="tokenizer-token-parent">
+        <div class="token" id="tokenizer-token-parent" data-pane="token" {{#if (eq layoutMode "tabbed")}}role="tabpanel" aria-labelledby="tokenizer-token-tab"{{/if}}>
             <div class="title">
                 <div class="title-element"><h1 id="tokenizer-token-header">{{localize "vtta-tokenizer.label.token"}}</h1></div>
                 <div class="title-element">
@@ -101,6 +109,7 @@
     <div class="footer">
         <div class="footer-start">
             <button type="button" title="{{localize "vtta-tokenizer.label.SaveLocation"}}" class="menu-button" data-action="menuButton" data-type="locations"><i class="fas fa-folder-open"></i></button>
+            <button type="button" id="tokenizer-layout-toggle" title="{{localize layoutToggleLabel}}" class="menu-button" data-action="toggleLayout"><i class="{{layoutToggleIcon}}"></i></button>
             <button type="button" title="{{localize "vtta-tokenizer.label.Download"}}" name="downloadToken" class="menu-button" data-action="menuButton" data-type="download-token" data-target="token"><i class="fas fa-download"></i></button>
             <span style="font-weight: bold">{{localize "vtta-tokenizer.label.TokenFilename"}}: </span>
           <span name="targetFilename">{{localize "vtta-tokenizer.label.Generating"}}</span>

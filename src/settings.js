@@ -582,6 +582,22 @@ export function registerSettings() {
     default: true,
   });
 
+  game.settings.register(CONSTANTS.MODULE_ID, "layout-mode", {
+    name: `${CONSTANTS.MODULE_ID}.layout-mode.name`,
+    hint: `${CONSTANTS.MODULE_ID}.layout-mode.hint`,
+    scope: "player",
+    config: true,
+    type: String,
+    choices: {
+      "side-by-side": `${CONSTANTS.MODULE_ID}.layout-mode.side-by-side`,
+      tabbed: `${CONSTANTS.MODULE_ID}.layout-mode.tabbed`,
+    },
+    default: "side-by-side",
+    onChange: (value) => {
+      foundry.applications.instances.get("tokenizer-control")?.applyLayout?.(value);
+    },
+  });
+
   game.settings.register(CONSTANTS.MODULE_ID, "default-token-offset", {
     name: `${CONSTANTS.MODULE_ID}.default-token-offset.name`,
     hint: `${CONSTANTS.MODULE_ID}.default-token-offset.hint`,

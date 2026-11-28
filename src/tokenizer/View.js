@@ -44,6 +44,7 @@ export default class View {
     // The working stage for the View
     this.stage = document.createElement('div');
     this.stage.name = 'view';
+    this.stage.classList.add('view-stage');
 
     if (element.id === "tokenizer-token") {
       this.stage.setAttribute("id", "token-canvas");
@@ -56,10 +57,12 @@ export default class View {
     // The controls area for the View
     this.controlsArea = document.createElement('div');
     this.controlsArea.name = 'view-controls';
+    this.controlsArea.classList.add('view-controls');
 
     // The menu bar for the View
     this.menu = document.createElement('div');
     this.menu.name = 'view-menu';
+    this.menu.classList.add('view-menu');
 
     // add them both to the designated View element as child nodes
     element.appendChild(this.stage);

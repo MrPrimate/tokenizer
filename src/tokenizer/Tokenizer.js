@@ -310,6 +310,13 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
     this.avatarFileName = `${this.tokenOptions.name}.Avatar${this.nameSuffix}.${this.imageFormat}`;
     this.tokenFileName = `${this.tokenOptions.name}.Token${this.nameSuffix}.${this.imageFormat}`;
     this.activeLayerSelectorElement = null;
+    // layout: side-by-side or tabbed, tabbed mode always opens on the token tab
+    this.layoutMode = game.settings.get(CONSTANTS.MODULE_ID, "layout-mode") === "tabbed" ? "tabbed" : "side-by-side";
+    this.activeTab = "token";
+  }
+
+  get isTabbed() {
+    return this.layoutMode === "tabbed";
   }
 
   static PARTS = {
@@ -333,6 +340,8 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
       menuButton: Tokenizer.menuButton,
       invisibleButton: Tokenizer.invisibleButton,
       chooseImage: this.#onChooseImage,
+      toggleLayout: Tokenizer.toggleLayout,
+      switchTab: Tokenizer.switchTab,
     },
     position: {
       width: "auto",
@@ -361,7 +370,124 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
       pasteTarget,
       pasteTargetName,
       modifyAvatar: this.modifyAvatar,
+      layoutMode: this.layoutMode,
+      activeTab: this.activeTab,
+      layoutToggleIcon: this.layoutToggleIcon,
+      layoutToggleLabel: this.layoutToggleLabel,
     };
+  }
+
+  // icon and label for the layout toggle, they name the layout it switches to
+  get layoutToggleIcon() {
+    return this.isTabbed ? "fas fa-table-columns" : "fas fa-window-restore";
+  }
+
+  get layoutToggleLabel() {
+    return this.isTabbed
+      ? "vtta-tokenizer.layout.switch-side-by-side"
+      : "vtta-tokenizer.layout.switch-tabbed";
+  }
+
+  _getHeaderControls() {
+    const controls = super._getHeaderControls();
+    controls.push({
+      icon: this.layoutToggleIcon,
+      label: this.layoutToggleLabel,
+      action: "toggleLayout",
+    });
+    return controls;
+  }
+
+  // let the window size itself to its current contents
+  #autoSize() {
+    this.element.style.width = "";
+    this.element.style.height = "";
+    this.setPosition({ width: "auto", height: "auto" });
+  }
+
+  /**
+   * Switch between side-by-side and tabbed layouts without re-rendering,
+   * a re-render would rebuild the views and lose the current layers.
+   * @param {string} mode "side-by-side" or "tabbed"
+   */
+  applyLayout(mode) {
+    this.layoutMode = mode === "tabbed" ? "tabbed" : "side-by-side";
+    const root = this.element?.querySelector("#tokenizer");
+    if (!root) return;
+    root.classList.toggle("tokenizer-layout-tabbed", this.isTabbed);
+    root.classList.toggle("tokenizer-layout-side-by-side", !this.isTabbed);
+    for (const pane of root.querySelectorAll("[data-pane]")) {
+      if (this.isTabbed) {
+        pane.setAttribute("role", "tabpanel");
+        pane.setAttribute("aria-labelledby", `tokenizer-${pane.dataset.pane}-tab`);
+      } else {
+        pane.removeAttribute("role");
+        pane.removeAttribute("aria-labelledby");
+      }
+    }
+    this.setActiveTab(this.activeTab);
+    // refresh the header menu and footer button so the toggle matches the new layout
+    if (this.hasFrame) this._updateFrame({ window: {} });
+    const footerToggle = root.querySelector("#tokenizer-layout-toggle");
+    if (footerToggle) {
+      footerToggle.title = game.i18n.localize(this.layoutToggleLabel);
+      footerToggle.querySelector("i").className = this.layoutToggleIcon;
+    }
+    this.#autoSize();
+  }
+
+  setActiveTab(tab) {
+    this.activeTab = tab === "avatar" ? "avatar" : "token";
+    const root = this.element?.querySelector("#tokenizer");
+    if (!root) return;
+    root.dataset.activeTab = this.activeTab;
+    root.querySelectorAll(".tokenizer-tab").forEach((button) => {
+      const selected = button.dataset.tab === this.activeTab;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+    this.closeLayerSelector();
+  }
+
+  static async toggleLayout(event) {
+    event.preventDefault();
+    const mode = this.isTabbed ? "side-by-side" : "tabbed";
+    // the setting's onChange applies the layout to this window
+    await game.settings.set(CONSTANTS.MODULE_ID, "layout-mode", mode);
+  }
+
+  static async switchTab(event, target) {
+    event.preventDefault();
+    if (!this.isTabbed) return;
+    this.setActiveTab(target.dataset.tab);
+    // the avatar and token panes can differ in width as well as height
+    this.#autoSize();
+  }
+
+  static #onTabKeyDown(event) {
+    const tab = event.target.closest(".tokenizer-tab");
+    if (!tab) return;
+    const tabList = event.currentTarget;
+    let next;
+    switch (event.key) {
+      case "ArrowLeft":
+        next = tab.previousElementSibling ?? tabList.lastElementChild;
+        break;
+      case "ArrowRight":
+        next = tab.nextElementSibling ?? tabList.firstElementChild;
+        break;
+      case "Home":
+        next = tabList.firstElementChild;
+        break;
+      case "End":
+        next = tabList.lastElementChild;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    next.click();
+    next.focus();
   }
 
   static async #onChooseImage(event, button) {
@@ -465,9 +591,18 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
     await this.callback(this.tokenOptions);
   }
 
-  closeQuickLayerSelector(type) {
-    const menu = document.getElementById(`quick-${type}-menu`);
-    menu.classList.remove("show");
+  toggleLayerSelector(button, popup) {
+    const wasOpen = this.activeLayerSelectorElement === popup;
+    this.closeLayerSelector();
+    if (wasOpen) return false;
+    this.lastControlButtonClicked = button;
+    this.activeLayerSelectorElement = popup;
+    popup.classList.add("show");
+    return true;
+  }
+
+  closeLayerSelector() {
+    this.activeLayerSelectorElement?.classList.remove("show");
     this.lastControlButtonClicked = null;
     this.activeLayerSelectorElement = null;
   }
@@ -523,6 +658,7 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
 
   _onRender() {
     this.loadImages();
+    this.element.querySelector(".tokenizer-tabs")?.addEventListener("keydown", Tokenizer.#onTabKeyDown);
   }
 
   static async filePickerThumbs(event, target) {
@@ -598,18 +734,13 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
         break;
       }
       case "quick-preset": {
-        // pop up selection box
         const button = document.getElementById(`quick-${targetName}`);
         const menu = document.getElementById(`quick-${targetName}-menu`);
-        menu.classList.toggle("show");
-        this.lastControlButtonClicked = button;
-        this.activeLayerSelectorElement = menu.classList.contains("show")
-          ? menu
-          : null;
+        this.toggleLayerSelector(button, menu);
         break;
       }
       case "quick-token-dynamic": {
-        this.closeQuickLayerSelector(targetName);
+        this.closeLayerSelector();
         const frameIds = view.layers.filter((l) => ["mask", "frame"].includes(l.type)).map((l) => l.id);
         for (const id of frameIds) {
           view.removeImageLayer(id);
@@ -620,7 +751,7 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
       }
       case "quick-avatar-lineart":
       case "quick-token-lineart": {
-        this.closeQuickLayerSelector(targetName);
+        this.closeLayerSelector();
         const removalTypes = isAvatar ? ["mask", "frame"] : ["mask", "frame", "original"];
         const frameIds = view.layers.filter((l) => removalTypes.includes(l.type)).map((l) => l.id);
         for (const id of frameIds) {
@@ -647,7 +778,7 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
       }
       case "quick-avatar-reset":
       case "quick-token-reset": {
-        this.closeQuickLayerSelector(targetName);
+        this.closeLayerSelector();
         view.removeAllLayers();
         if (isAvatar) {
           await this._initAvatar();
@@ -907,7 +1038,10 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
   }
 
   pasteImage(event) {
-    const pasteTarget = game.settings.get(CONSTANTS.MODULE_ID, "paste-target");
+    // in tabbed mode paste into the visible tab, not the stored paste target
+    const pasteTarget = this.isTabbed
+      ? this.activeTab
+      : game.settings.get(CONSTANTS.MODULE_ID, "paste-target");
     const view = pasteTarget === "token" ? this.Token : this.Avatar;
     Utils.extractImage(event, view);
   }
@@ -940,7 +1074,10 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
 
     if (this.tokenOptions.isWildCard) {
       const header = document.getElementById("tokenizer-token-header");
-      header.innerText = `${game.i18n.localize("vtta-tokenizer.label.token")} (${game.i18n.localize("vtta-tokenizer.label.Wildcard")})`;
+      const wildcardLabel = `${game.i18n.localize("vtta-tokenizer.label.token")} (${game.i18n.localize("vtta-tokenizer.label.Wildcard")})`;
+      header.innerText = wildcardLabel;
+      const tab = this.element.querySelector("#tokenizer-token-tab");
+      if (tab) tab.innerText = wildcardLabel;
       this.Token = new View(this, game.settings.get(CONSTANTS.MODULE_ID, "token-size"), tokenView);
       this._loadTokenImageToTokenView();
     } else {
@@ -965,6 +1102,9 @@ Hooks.on("renderTokenizer", (app) => {
     e.stopPropagation();
     app.pasteImage(e);
   });
+  app.element.addEventListener("scroll", (event) => {
+    if (app.isTabbed && event.target.contains(app.lastControlButtonClicked)) app.closeLayerSelector();
+  }, true);
   app.element.addEventListener("mousedown", async (e) => {
     // this handles clearing if the selector pop ups when a non popup is clicked
     if (!app.activeLayerSelectorElement) return;
@@ -972,9 +1112,7 @@ Hooks.on("renderTokenizer", (app) => {
      && !app.lastControlButtonClicked.contains(e.target)
     ) {
       e.preventDefault();
-      app.activeLayerSelectorElement.classList.remove("show");
-      app.activeLayerSelectorElement = null;
-      app.lastControlButtonClicked = null;
+      app.closeLayerSelector();
     }
   }, false);
 });
