@@ -7,6 +7,7 @@ import CONSTANTS from "../constants.js";
 import { TokenizerSaveLocations } from "../libs/TokenizerSaveLocations.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+let openTokenizer = null;
 
 export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2) {
 
@@ -317,6 +318,10 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
 
   get isTabbed() {
     return this.layoutMode === "tabbed";
+  }
+
+  static get openEditor() {
+    return openTokenizer?.rendered && openTokenizer.element?.isConnected ? openTokenizer : null;
   }
 
   static PARTS = {
@@ -1122,18 +1127,22 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
 
 }
 
-Hooks.on("renderTokenizer", (app) => {
-  window.addEventListener("paste", async (e) => {
+function onTokenizerImageInput(event) {
+  const app = Tokenizer.openEditor;
+  if (!app) return;
+  if (event.type === "paste") {
     game.canvas.layers.forEach((layer) => {
       layer._copy = [];
     });
-    e.stopPropagation();
-    app.pasteImage(e);
-  });
-  window.addEventListener("drop", async (e) => {
-    e.stopPropagation();
-    app.pasteImage(e);
-  });
+  }
+  event.stopPropagation();
+  app.pasteImage(event);
+}
+
+Hooks.on("renderTokenizer", (app) => {
+  if (app.element.isConnected) openTokenizer = app;
+  window.addEventListener("paste", onTokenizerImageInput);
+  window.addEventListener("drop", onTokenizerImageInput);
   app.element.addEventListener("scroll", (event) => {
     if (app.isTabbed && event.target.contains(app.lastControlButtonClicked)) app.closeLayerSelector();
   }, true);
@@ -1147,4 +1156,9 @@ Hooks.on("renderTokenizer", (app) => {
       app.closeLayerSelector();
     }
   }, false);
+});
+
+Hooks.on("closeTokenizer", (app) => {
+  // A pending save can close an older editor after another editor has opened.
+  if (openTokenizer === app) openTokenizer = null;
 });

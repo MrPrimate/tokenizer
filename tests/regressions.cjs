@@ -334,6 +334,41 @@ async function main() {
     };
     await assert.rejects(Tokenizer.formHandler.call(form), /Actor update failed/);
   });
+  await check("closing a replaced Tokenizer preserves paste and drop in the open editor", () => {
+    const browserWindow = new EventTarget();
+    const received = [];
+    const makeEditor = (name) => ({
+      rendered: true,
+      element: Object.assign(new EventTarget(), { isConnected: true }),
+      pasteImage: (event) => received.push(`${name}:${event.type}`)
+    });
+    const first = makeEditor("first");
+    const second = makeEditor("second");
+    const render = hooks.get("renderTokenizer");
+    const close = hooks.get("closeTokenizer");
+    context.window = browserWindow;
+    try {
+      render(first);
+      first.element.isConnected = false;
+      render(second);
+
+      // closing the old editor also empties Foundry's shared "tokenizer-control" registry entry
+      first.rendered = false;
+      close(first);
+      assert.equal(Tokenizer.openEditor, second);
+      browserWindow.dispatchEvent(new Event("paste"));
+      browserWindow.dispatchEvent(new Event("drop"));
+      assert.deepEqual(received, ["second:paste", "second:drop"]);
+
+      close(second);
+      browserWindow.dispatchEvent(new Event("paste"));
+      assert.equal(Tokenizer.openEditor, null);
+      assert.equal(received.length, 2);
+    } finally {
+      close(second);
+      delete context.window;
+    }
+  });
   await check("Russian language is registered in module manifests", () => {
     for (const file of ["module-template.json", "module-dev.json"]) {
       const manifest = JSON.parse(read(file));

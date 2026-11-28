@@ -1,6 +1,7 @@
 import ImagePicker from "./libs/ImagePicker.js";
 import logger from "./libs/logger.js";
 import CONSTANTS from "./constants.js";
+import Tokenizer from "./tokenizer/Tokenizer.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -594,7 +595,7 @@ export function registerSettings() {
     },
     default: "side-by-side",
     onChange: (value) => {
-      foundry.applications.instances.get("tokenizer-control")?.applyLayout?.(value);
+      Tokenizer.openEditor?.applyLayout(value);
     },
   });
 
