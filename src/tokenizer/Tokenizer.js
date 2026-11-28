@@ -1075,12 +1075,31 @@ export default class Tokenizer extends HandlebarsApplicationMixin(ApplicationV2)
   }
 
   pasteImage(event) {
-    // in tabbed mode paste into the visible tab, not the stored paste target
+    const data = event.clipboardData ?? event.dataTransfer;
+    const files = Array.from(data?.items ?? [])
+      .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .filter(Boolean);
+    if (!files.length) return;
+
     const pasteTarget = this.isTabbed
       ? this.activeTab
       : game.settings.get(CONSTANTS.MODULE_ID, "paste-target");
-    const view = pasteTarget === "token" ? this.Token : this.Avatar;
-    Utils.extractImage(event, view);
+    const isToken = pasteTarget === "token";
+    const canModify = () => (isToken ? this.modifyToken : this.modifyAvatar);
+    if (!canModify()) {
+      ui.notifications.warn(game.i18n.format("vtta-tokenizer.notification.enableModifyToImport", {
+        modify: game.i18n.localize("vtta-tokenizer.label.Modify"),
+        target: game.i18n.localize(isToken ? "vtta-tokenizer.label.token" : "vtta-tokenizer.label.avatar"),
+      }));
+      return;
+    }
+
+    const view = isToken ? this.Token : this.Avatar;
+    if (!view) return;
+    Utils.loadImageFiles(files, (image) => {
+      if (this.rendered && view.canvas.isConnected && canModify()) view.addImageLayer(image, { type: "image" });
+    });
   }
 
   _loadTokenImageToTokenView() {

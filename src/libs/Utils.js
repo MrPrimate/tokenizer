@@ -278,25 +278,16 @@ export default class Utils {
     return words.join(" ");
   }
 
-  static extractImage(event, view) {
-    const evData = event?.clipboardData || event?.dataTransfer;
-
-    if (!evData.items) return;
-
-    for (const item of evData.items) {
-      if (item.type.startsWith('image')) {
-        const blob = item.getAsFile();
-        const img = new Image();
-        img.crossOrigin = "Anonymous";
-        img.addEventListener("load", () => {
-          view.addImageLayer(img, { type: "image" });
-        });
-        const reader = new FileReader();
-        reader.onload = function(ev) {
-          img.src = ev.target.result;
-        }; 
-        reader.readAsDataURL(blob);
-      }
+  static loadImageFiles(files, onImage) {
+    for (const file of files) {
+      const img = new Image();
+      img.crossOrigin = "Anonymous";
+      img.addEventListener("load", () => onImage(img));
+      const reader = new FileReader();
+      reader.addEventListener("load", () => {
+        img.src = reader.result;
+      });
+      reader.readAsDataURL(file);
     }
   }
 

@@ -108,7 +108,10 @@ const context = vm.createContext({
       format: (key, values) => (ru[key] ?? key).replace(/\{([^}]+)\}/g, (_match, name) => values[name])
     }
   },
-  ui: { notifications: { error: (message) => notifications.push(message) } },
+  ui: { notifications: {
+    error: (message) => notifications.push(message),
+    warn: (message) => notifications.push(message)
+  } },
   canvas: { ready: false }
 });
 const modules = new Map();
@@ -367,6 +370,40 @@ async function main() {
     } finally {
       close(second);
       delete context.window;
+    }
+  });
+  await check("image paste and drop respect the target's Modify setting", () => {
+    notifications.length = 0;
+    const app = new Tokenizer({ name: "Image import" });
+    app.layoutMode = "tabbed";
+    app.activeTab = "avatar";
+    app.rendered = true;
+    const layers = [];
+    app.Avatar = { canvas: { isConnected: true }, addImageLayer: (image) => layers.push(image) };
+
+    const image = { kind: "file", type: "image/png", getAsFile: () => blob };
+    const paste = { clipboardData: { items: [image] } };
+    const drop = { dataTransfer: { items: [image] } };
+    let loadImage;
+    const loadImageFiles = Utils.loadImageFiles;
+    Utils.loadImageFiles = (_files, onImage) => { loadImage = onImage; };
+    try {
+      app.pasteImage({ clipboardData: { items: [{ kind: "string", type: "text/plain" }] } });
+      assert.equal(notifications.length, 0);
+      app.pasteImage(paste);
+      app.pasteImage(drop);
+      assert.equal(notifications.length, 2);
+      assert.equal(loadImage, undefined);
+
+      app.modifyAvatar = true;
+      app.pasteImage(drop);
+      loadImage("first image");
+      app.pasteImage(paste);
+      app.modifyAvatar = false;
+      loadImage("second image");
+      assert.deepEqual(layers, ["first image"]);
+    } finally {
+      Utils.loadImageFiles = loadImageFiles;
     }
   });
   await check("Russian language is registered in module manifests", () => {
