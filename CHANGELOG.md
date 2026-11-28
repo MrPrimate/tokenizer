@@ -1,5 +1,12 @@
 # Changelog
 
+# [5.1.0]
+
+- New "Tokenizer layout" setting: a tabbed layout shows the avatar and token one at a time, with layers on the right. Switch layouts from the Tokenizer window.
+- Pasting or dropping an image into a view with Modify off now warns instead of adding a layer that is never saved.
+- Closed Tokenizer windows no longer react to paste and drop.
+- Russian translation and support for non-Latin (e.g. Cyrillic) file paths by @spechurkin
+
 # [5.0.3]
 
 - Save location box would not save.
